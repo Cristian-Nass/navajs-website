@@ -1,11 +1,11 @@
 import { lessons } from './lessons.js';
 import { words } from './words.js';
-import { syntax } from './reference.js';
+import { syntax, files } from './reference.js';
 
 const pages = [
   ...lessons.map(l => ({ title: l.title, where: l.group, href: `#/learn/${l.id}`, text: JSON.stringify(l.body) })),
   ...words.map(w => ({ title: w.name, where: w.job, href: `#/reference/${w.name}`, text: w.more })),
-  ...syntax.map(s => ({ title: s.name, where: s.text.split('.')[0].replaceAll('`', ''), href: `#/reference/${s.id}`, text: s.text }))
+  ...[...syntax, ...files].map(s => ({ title: s.name, where: s.text.split('.')[0].replaceAll('`', ''), href: `#/reference/${s.id}`, text: s.text }))
 ];
 
 // Titles that start with the query come first, then titles that contain it, then body text.

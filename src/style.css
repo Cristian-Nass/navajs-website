@@ -200,7 +200,7 @@ th, td { text-align: left; padding: 0.8rem 1rem 0.8rem 0; border-bottom: 1px sol
 .lost { text-align: center; display: grid; gap: 1rem; justify-items: center; min-height: 60vh; align-content: center; }
 .lost h1 { font-size: 3rem; }
 footer { border-top: 1px solid var(--line); }
-.columns { display: grid; grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr)); gap: 2rem; padding-block: 3.5rem; }
+.columns { display: grid; grid-template-columns: 1.6fr repeat(5, minmax(0, 1fr)); gap: 2rem; padding-block: 3.5rem; }
 .columns h2 { margin-top: 0.6rem; }
 .columns > div:not(.about) a { display: block; text-decoration: none; color: var(--dim); padding: 0.3rem 0; }
 .columns a:hover { color: var(--ink) !important; }

@@ -45,8 +45,8 @@ component Learn(id) {
           }
           else if {item.pairs} {
             table {
-              thead { tr { th "In React" th "In Nava" } }
-              tbody { each {item.pairs} as pair { tr { td "{pair[0]}" td { code "{pair[1]}" } } } }
+              thead { tr { each {item.head || ["In React", "In Nava"]} as h { th "{h}" } } }
+              tbody { each {item.pairs} as pair { tr { td { Text value={pair[0]} } td { code "{pair[1]}" } } } }
             }
           }
         }

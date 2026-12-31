@@ -86,7 +86,7 @@ component Home {
     section class="band closing" {
       div class="wrap" {
         h2 "Learn it in an afternoon"
-        p class="lead" "Eleven short lessons, and every example is live."
+        p class="lead" "Thirteen short lessons, with live examples you can change."
         div class="actions" {
           a class="button" href="#/learn" "Start with lesson one"
           a class="button quiet" href="#/learn/react" "Coming from React?"

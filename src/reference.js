@@ -7,8 +7,18 @@ export const syntax = [
   { id: 'if', name: 'if', text: 'Shows one block or another. `else` is optional.', example: 'if {user} { p "Hi" }\nelse if {busy} { p "Wait" }\nelse { p "Sign in" }' },
   { id: 'each', name: 'each', text: 'Repeats a block for each item. No keys.', example: 'each {todos} as t { li "{t.title}" }' },
   { id: 'when', name: 'when', text: 'Shows a `load`. All three cases are required. The name after `failed` holds the error.', example: 'when user {\n  pending { p "Loading" }\n  failed e { p "{e.message}" }\n  ready { p "{user.name}" }\n}' },
-  { id: 'children', name: 'children', text: 'Shows the block written after the component.', example: 'component Card(title) {\n  view { section { h2 "{title}" children } }\n}' },
-  { id: 'modules', name: 'export and import', text: 'A file with one component needs no `export`. A single export is also the default.', example: 'import Card from "./Card.nava"\nimport { A, B } from "./both.nava"' }
+  { id: 'children', name: 'children', text: 'Shows the block written after the component.', example: 'component Card(title) {\n  view { section { h2 "{title}" children } }\n}' }
+];
+
+// Between files: stores and the router.
+export const files = [
+  { id: 'modules', name: 'export and import', text: 'A file with one component needs no `export`. A single export is also the default.', example: 'import Card from "./Card.nava"\nimport { A, B } from "./both.nava"' },
+  { id: 'store', name: 'Store', text: 'State outside a component, in its own file, is shared by all that import it. Only that file can change it. `watch` and `connect` work there too.', example: '// cart.nava\nexport state items = []\nexport fn add(product) { items.push(product) }' },
+  { id: 'pages', name: 'Pages', text: 'Each file in `src/pages` is a page. What is in brackets arrives as a prop. Start with `mount(Pages, ...)` from `navajs/router`.', example: 'index.nava          /\nabout.nava          /about\nproduct/[id].nava   /product/7\n404.nava            no such page' },
+  { id: 'links', name: 'Links', text: 'Normal links. A link to a page that does not exist is a compile error. Use `rel="external"` for addresses your server handles.', example: 'a href="/about" "About us"\na href="/product/{p.id}" "{p.name}"' },
+  { id: 'layout', name: 'layout.nava', text: 'Wraps the pages in its folder and stays in place when the page changes. Inner folders can have their own.', example: 'component Layout {\n  view {\n    nav { a href="/" "Home" }\n    children\n  }\n}' },
+  { id: 'title', name: 'title', text: 'Sets the name in the browser tab.', example: 'view { title "Product {id}" }' },
+  { id: 'address', name: 'path, query, loading, go', text: 'Read the address and change it. `go` takes an address, or `-1` for Back.', example: 'import { path, query, loading, go } from "navajs/router"\n\nbutton onclick={go("?page=2")} "Next"' }
 ];
 
 export const checks = [

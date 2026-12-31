@@ -1,5 +1,5 @@
 import { words } from "../words.js"
-import { syntax, checks } from "../reference.js"
+import { syntax, files, checks } from "../reference.js"
 import Text from "../parts/Text.nava"
 import { Code } from "../parts/Code.nava"
 
@@ -24,6 +24,8 @@ component Reference(id) {
           each {words} as w { a href="#/reference/{w.name}" aria-current={w.name === id ? "true" : null} "{w.name}" }
           h2 "Inside a view"
           each {syntax} as s { a href="#/reference/{s.id}" aria-current={s.id === id ? "true" : null} "{s.name}" }
+          h2 "Files and pages"
+          each {files} as f { a href="#/reference/{f.id}" aria-current={f.id === id ? "true" : null} "{f.name}" }
           h2 "Compiler"
           a href="#/reference/checks" aria-current={id === "checks" ? "true" : null} "What it refuses"
         }
@@ -41,7 +43,7 @@ component Reference(id) {
             Code source={w.example}
           }
         }
-        each {syntax} as s {
+        each {[...syntax, ...files]} as s {
           section class="entry" id={s.id} {
             div { h2 "{s.name}" p { Text value={s.text} } }
             Code source={s.example}
