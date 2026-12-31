@@ -1,4 +1,4 @@
-import { mount } from 'nava';
+import { mount } from 'navajs';
 import App from './App.nava';
 import './style.css';
 

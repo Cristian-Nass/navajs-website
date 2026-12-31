@@ -1,11 +1,64 @@
 {
-  "name": "nava",
-  "private": true,
+  "name": "navajs",
   "version": "0.1.0",
+  "description": "A small language for user interfaces. Seven words, one job each.",
+  "keywords": [
+    "nava",
+    "ui",
+    "language",
+    "compiler",
+    "signals",
+    "reactive",
+    "vite-plugin"
+  ],
+  "license": "MIT",
   "type": "module",
+  "sideEffects": false,
   "exports": {
-    ".": "./runtime.js",
-    "./compiler": "./compiler.js",
-    "./vite": "./vite-plugin.js"
-  }
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./runtime.js"
+    },
+    "./router": {
+      "types": "./router.d.ts",
+      "default": "./router.js"
+    },
+    "./compiler": {
+      "types": "./compiler.d.ts",
+      "default": "./compiler.js"
+    },
+    "./vite": {
+      "types": "./vite.d.ts",
+      "default": "./vite.js"
+    },
+    "./client": {
+      "types": "./client.d.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "*.js",
+    "*.d.ts"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "acorn": "^8.14.0"
+  },
+  "peerDependencies": {
+    "vite": ">=6"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cristian-Nass/navajs.git",
+    "directory": "packages/navajs"
+  },
+  "bugs": "https://github.com/Cristian-Nass/navajs/issues",
+  "homepage": "https://github.com/Cristian-Nass/navajs#readme"
 }

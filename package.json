@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "acorn": "^8.14.0",
-    "nava": "file:./nava"
+    "navajs": "file:./nava"
   },
   "devDependencies": {
     "vite": "^8.0.0"

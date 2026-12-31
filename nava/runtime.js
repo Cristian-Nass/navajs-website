@@ -75,9 +75,13 @@ function wrap(v) {
 const same = (a, b) => raw(a) === raw(b);
 const search = (list, method, item, ...rest) => Array.isArray(list)
   ? Array.from(list, raw)[method](raw(item), ...rest) : list[method](item, ...rest);
-function state(v, name, source) {
+function state(v, name, source, id) {
   const n = { subs: new Set() }; v = raw(v);
-  if (name && instance) {
+  if (id) { // written outside a component
+    const old = kept.get(id + ':' + name);
+    if (old && old.source === source) v = old.read();
+    kept.set(id + ':' + name, { source, read: () => v });
+  } else if (name && instance) {
     const old = instance.old.get(name);
     if (old && old.source === source) v = old.read();
     instance.now.set(name, { source, read: () => v });
@@ -176,6 +180,17 @@ function block(pick, render) {
   onDispose(() => cur?.dispose());
   return f;
 }
+// title "About": the name of the page in the browser tab. The last one on the page counts.
+const titles = [];
+let firstTitle;
+function title(v) {
+  firstTitle ??= document.title;
+  const mine = { text: '' }, show = () => { document.title = titles.length ? titles.at(-1).text : firstTitle; };
+  titles.push(mine);
+  effect(() => { mine.text = typeof v === 'function' ? v() : v; show(); });
+  onDispose(() => { titles.splice(titles.indexOf(mine), 1); show(); });
+  return document.createComment('');
+}
 const when = (l, parts) => block(() => l.status, s => parts[s](() => l.error));
 const cond = (test, yes, no) => block(() => !!test(), v => v ? yes() : no ? no() : []);
 function stay(old) {
@@ -237,21 +252,30 @@ function mount(Comp, target) {
   return () => { s.dispose(); target.replaceChildren(); };
 }
 // Development only: swaps a component's code in place after a save.
-let instance = null;
+let instance = null, broken = false;
+const kept = new Map(), modules = new Map();
+// Around the code outside components: a saved file first stops what its older version started.
+function fresh(id) {
+  for (const f of (modules.get(id)?.items.splice(0) || []).reverse()) f();
+  modules.set(id, owner = { items: [] });
+}
+function sealed() { owner = null; }
 const hots = new Map();
 function hot(id, Comp) {
   const known = hots.get(id);
+  // After a crash there may be nothing left on the page to swap, so start over.
+  if (known && broken) { location.reload(); return known.wrapper; }
   if (known) { known.comp = Comp; known.version.value++; return known.wrapper; }
   const h = { comp: Comp, version: state(0) };
   h.wrapper = (props, children) => {
     let kept = new Map();
     return [block(() => h.version.value, () => {
       const outer = instance, mine = { old: kept, now: new Map() }; instance = mine;
-      try { const out = run(h.comp, props, children); kept = mine.now; return out; } finally { instance = outer; }
+      try { const out = run(h.comp, props, children); kept = mine.now; return out; } catch (e) { broken = true; throw e; } finally { instance = outer; }
     })];
   };
   hots.set(id, h);
   return h.wrapper;
 }
 
-export { state, derived, effect, watch, connect, load, text, el, when, cond, each, use, slot, none, same, search, mount, hot };
+export { state, derived, effect, watch, connect, load, text, el, when, cond, each, use, block, title, slot, none, same, search, mount, hot, fresh, sealed };

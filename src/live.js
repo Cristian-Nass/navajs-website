@@ -1,5 +1,5 @@
-import { compile } from 'nava/compiler';
-import * as runtime from 'nava';
+import { compile } from 'navajs/compiler';
+import * as runtime from 'navajs';
 
 // Compiles Nava code in the browser and mounts it. Returns a function that removes it again.
 export function runNava(source, target) {
