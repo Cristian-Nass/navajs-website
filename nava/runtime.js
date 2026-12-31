@@ -71,6 +71,10 @@ function wrap(v) {
 }
 
 // name and source are only passed in development, to keep values when a file is saved.
+// An object kept in state is wrapped; these compare the objects themselves.
+const same = (a, b) => raw(a) === raw(b);
+const search = (list, method, item, ...rest) => Array.isArray(list)
+  ? Array.from(list, raw)[method](raw(item), ...rest) : list[method](item, ...rest);
 function state(v, name, source) {
   const n = { subs: new Set() }; v = raw(v);
   if (name && instance) {
@@ -250,4 +254,4 @@ function hot(id, Comp) {
   return h.wrapper;
 }
 
-export { state, derived, effect, watch, connect, load, text, el, when, cond, each, use, slot, none, mount, hot };
+export { state, derived, effect, watch, connect, load, text, el, when, cond, each, use, slot, none, same, search, mount, hot };

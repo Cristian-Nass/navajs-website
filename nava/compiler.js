@@ -101,6 +101,8 @@ function compile(src, { dev = false, loose = false } = {}) {
         if (pure) fail(`${pure} only computes, so it cannot change \`${r.name}\`. Move this to a \`fn\`.`, q);
         if (watched.includes(r.name)) fail(`This \`watch\` changes \`${r.name}\`, the value it watches, so it would loop. You probably want \`derived\`.`, q);
         if (t === r && k !== 'state') fail(`\`${r.name}\` is a \`${k}\` and cannot be assigned. Only \`state\` can change.`, q); } }
+      const plain = n => /^(Literal|TemplateLiteral|UnaryExpression|BinaryExpression|UpdateExpression)$/.test(n.type) || (n.type === 'Identifier' && /^(undefined|NaN|Infinity)$/.test(n.name));
+      let chain = 0;
       function walk(n, st, depth) {
         if (!n || typeof n.type !== 'string') return;
         const T = n.type, go = (x, s = st, d = depth) => Array.isArray(x) ? x.forEach(y => walk(y, s, d)) : walk(x, s, d);
@@ -115,6 +117,19 @@ function compile(src, { dev = false, loose = false } = {}) {
         if (T === 'CallExpression' && n.callee.name === 'reload' && n.arguments[0]?.type === 'Identifier' && vars.get(n.arguments[0].name) === 'load') { edits.push([n.start, n.end, n.arguments[0].name + '.reload()']); return; }
         // Only a direct call runs now; setInterval(tick) just hands the function over.
         if (T === 'CallExpression' && n.callee.type === 'Identifier' && !depth && !isAsync && vars.get(n.callee.name) === 'fn' && !st.some(s => s.has(n.callee.name))) info.syncCalls.add(n.callee.name);
+        // a === b must also hold when one side is the wrapped version of the other.
+        if (T === 'BinaryExpression' && /^[!=]==$/.test(n.operator) && !plain(n.left) && !plain(n.right)) {
+          const op = code.indexOf(n.operator, n.left.end);
+          edits.push([op, op + 3, ','], [n.end, n.end, ')']); go(n.left); go(n.right);
+          edits.push([n.start, n.start, n.operator === '===' ? '$.same(' : '!$.same(']); return;
+        }
+        if (T === 'ChainExpression') { chain++; go(n.expression); chain--; return; }
+        if (T === 'CallExpression' && !chain && n.callee.type === 'MemberExpression' && !n.callee.computed && n.callee.object.type !== 'Super'
+          && /^(includes|indexOf|lastIndexOf)$/.test(n.callee.property.name) && n.arguments.length && n.arguments[0].type !== 'SpreadElement' && !plain(n.arguments[0])) {
+          const p = n.callee.property;
+          edits.push([code.lastIndexOf('.', p.start), code.indexOf('(', p.end) + 1, `, "${p.name}", `]); go(n.callee.object); go(n.arguments);
+          edits.push([n.start, n.start, '$.search(']); return;
+        }
         if (T === 'MemberExpression') { go(n.object); if (n.computed) go(n.property); return; }
         if (T === 'Property' && n.shorthand) {
           const id = n.value.type === 'AssignmentPattern' ? n.value.left : n.value;
