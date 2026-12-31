@@ -1,0 +1,57 @@
+import Header from "./parts/Header.nava"
+import Footer from "./parts/Footer.nava"
+import Search from "./parts/Search.nava"
+import Home from "./pages/Home.nava"
+import Learn from "./pages/Learn.nava"
+import Reference from "./pages/Reference.nava"
+import Playground from "./pages/Playground.nava"
+import { readPath, titleFor } from "./router.js"
+
+component App {
+  state path = readPath()
+  state searching = false
+  derived page = path[0] || "home"
+
+  // A whole router: one state, one connect and the if below.
+  connect {
+    const update = () => {
+      path = readPath()
+      searching = false
+      document.title = titleFor(path)
+      scrollTo({ top: 0, behavior: "instant" })
+    }
+    document.title = titleFor(readPath())
+    addEventListener("hashchange", update)
+    cleanup { removeEventListener("hashchange", update) }
+  }
+
+  connect {
+    const open = e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault()
+        searching = !searching
+      }
+    }
+    addEventListener("keydown", open)
+    cleanup { removeEventListener("keydown", open) }
+  }
+
+  view {
+    Header page={page} search={() => searching = true}
+    main {
+      if {page === "home"} { Home }
+      else if {page === "learn"} { Learn id={path[1]} }
+      else if {page === "reference"} { Reference id={path[1]} }
+      else if {page === "playground"} { Playground }
+      else {
+        div class="wrap lost" {
+          h1 "Page not found"
+          p "The link may be old."
+          a class="button" href="#/" "Go to the start page"
+        }
+      }
+    }
+    if {page !== "playground"} { Footer }
+    if {searching} { Search close={() => searching = false} }
+  }
+}

@@ -1,0 +1,57 @@
+import { words } from "../words.js"
+import { playNote, wantsMotion } from "../sound.js"
+
+component String(word, order) {
+  state bend = 0
+  state frame = 0
+  state at = 200
+
+  fn pluck(event) {
+    if (event) {
+      const area = event.currentTarget.getBoundingClientRect()
+      at = Math.max(60, Math.min(340, (event.clientX - area.left) / area.width * 400 || 200))
+    }
+    if (!wantsMotion()) return
+    cancelAnimationFrame(frame)
+    const start = performance.now()
+    const step = now => {
+      const t = Math.min((now - start) / 1400, 1)
+      bend = Math.cos(t * (60 + order * 9)) * 30 * (1 - t) ** 3
+      if (t < 1) frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+  }
+
+  fn play(event) {
+    playNote(word.note)
+    pluck(event)
+  }
+
+  // Strums once when the page opens.
+  connect {
+    const timer = setTimeout(() => pluck(), 250 + order * 110)
+    cleanup {
+      clearTimeout(timer)
+      cancelAnimationFrame(frame)
+    }
+  }
+
+  view {
+    button class="string" style="--c: var(--{word.name})" type="button" onpointerenter={pluck} onclick={play} {
+      code "{word.name}"
+      svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true" {
+        path class="glow" d="M0 30Q{at} {30 + bend * 1.6} 400 30" stroke-width={word.width * 4}
+        path d="M0 30Q{at} {30 + bend * 1.6} 400 30" stroke-width={word.width}
+      }
+      span "{word.job}"
+    }
+  }
+}
+
+export component Strings {
+  view {
+    div class="strings" {
+      each {words.map((word, order) => ({ word, order }))} as s { String word={s.word} order={s.order} }
+    }
+  }
+}

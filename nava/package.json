@@ -1,0 +1,11 @@
+{
+  "name": "nava",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": "./runtime.js",
+    "./compiler": "./compiler.js",
+    "./vite": "./vite-plugin.js"
+  }
+}

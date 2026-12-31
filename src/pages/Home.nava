@@ -1,0 +1,98 @@
+import Words from "../parts/Words.nava"
+import { Board } from "../parts/Board.nava"
+import Live from "../parts/Live.nava"
+import { Code } from "../parts/Code.nava"
+import { tour, compare, sizes, mistake } from "../samples.js"
+
+component Home {
+  state shown = tour[0]
+  state job = compare[0]
+
+  view {
+    section class="hero" {
+      div class="wrap" {
+        h1 "Seven words. One job each."
+        p class="lead" "Nava is a small language for user interfaces. No hooks to memorize, no dependency arrays, and a compiler that stops infinite loops before they start."
+        div class="actions" {
+          a class="button" href="#/learn" "Get started"
+          a class="button quiet" href="#/playground" "Try it in the browser"
+        }
+      }
+      Words
+    }
+
+    section class="wrap" {
+      div class="intro" {
+        h2 "Real components, running right here"
+        p "Pick a file and change the code. The result follows as you type."
+      }
+      div class="tabs" role="group" aria-label="Examples" {
+        each {tour} as t {
+          button aria-pressed={t.file === shown.file ? "true" : "false"} onclick={shown = t} "{t.file}"
+        }
+      }
+      each {[shown]} as t { Live source={t.code} file={t.file} }
+    }
+
+    section class="band" {
+      div class="wrap" {
+        div class="intro" {
+          h2 "useEffect does many jobs. Nava gives each one a name."
+          p "Choose a job and compare."
+        }
+        div class="tabs" role="group" aria-label="Jobs" {
+          each {compare} as c {
+            button aria-pressed={c.name === job.name ? "true" : "false"} onclick={job = c} "{c.name}"
+          }
+        }
+        div class="versus" {
+          figure { figcaption { span "React" small "{job.react.split("\n").length} lines" } Code source={job.react} }
+          figure { figcaption { span "Nava" small "{job.nava.split("\n").length} {job.nava.includes("\n") ? "lines" : "line"}" } Code source={job.nava} }
+        }
+        p class="after" "{job.why}"
+      }
+    }
+
+    section class="wrap" {
+      div class="intro" { h2 "Small, exact and hard to misuse" }
+      div class="bento" {
+        article class="wide" {
+          h3 "Infinite loops do not compile"
+          p "Price changes tax, tax changes price. The compiler shows the circle and the line."
+          Live source={mistake} file="Price.nava"
+        }
+        article {
+          h3 "Only what changed"
+          p "A component runs once. After that, each value updates its own spot on the page."
+          Board
+        }
+        article {
+          h3 "A 68 kB app in 2.4 kB"
+          p "The same 1,000-row table, built in all three, minified and gzipped."
+          div class="bars" {
+            each {sizes} as s {
+              div {
+                span "{s.name}"
+                i class={s.name === "Nava" ? "own" : ""} style="width: {s.kb / 68.1 * 100}%"
+                b "{s.kb} kB"
+              }
+            }
+          }
+          p class="fine" "Nava does less than the other two, which is part of why it is smaller."
+        }
+      }
+    }
+
+    section class="band closing" {
+      div class="wrap" {
+        h2 "Learn it in an afternoon"
+        p class="lead" "Eleven short lessons, and every example is live."
+        div class="actions" {
+          a class="button" href="#/learn" "Start with lesson one"
+          a class="button quiet" href="#/learn/react" "Coming from React?"
+        }
+        p class="fine" { "Version 0.1 is an experiment. " a href="#/learn/limits" "See what is missing" }
+      }
+    }
+  }
+}

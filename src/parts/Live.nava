@@ -1,0 +1,52 @@
+import { Lines } from "./Code.nava"
+import Copy from "./Copy.nava"
+import { runNava } from "../live.js"
+
+// An editor with the running result beside it.
+component Live(source, file) {
+  state code = source
+  state error = ""
+  state line = 0
+  state box = null
+
+  // Runs the code again each time it changes, and removes the old result.
+  connect {
+    if (!box) return
+    let stop = () => {}
+    try {
+      stop = runNava(code, box)
+      error = ""
+      line = 0
+    } catch (e) {
+      error = e.message
+      line = e.line || 0
+    }
+    cleanup { stop() }
+  }
+
+  view {
+    div class="live" {
+      div class="pane" {
+        div class="head" {
+          span "{file || "Example.nava"}"
+          if {code !== source} { button class="copy" onclick={code = source} "Reset" }
+          Copy text={code}
+        }
+        div class="editor" {
+          div class="layers" {
+            if {line} { i class="bad" style="--line: {line}" }
+            Lines source={code + "\n"}
+            textarea bind={code} aria-label="Nava code, editable" spellcheck="false" autocapitalize="off" autocomplete="off"
+          }
+        }
+      }
+      div class="pane result" {
+        div class="head" { span "Result" }
+        if {error} {
+          div class="error" role="status" { strong "Line {line}" p "{error}" }
+        }
+        div class="app" ref={box}
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+import Logo from "./Logo.nava"
+import { readTheme, saveTheme } from "../theme.js"
+
+component Header(page, search) {
+  state theme = readTheme()
+
+  watch theme { saveTheme(theme) }
+
+  view {
+    header class="top" {
+      div class="bar" {
+        a class="logo" href="#/" aria-label="Nava, start page" {
+          Logo
+          span "Nava"
+          small "0.1"
+        }
+        button class="search" onclick={search()} aria-label="Search the docs" {
+          svg viewBox="0 0 20 20" aria-hidden="true" { circle cx="9" cy="9" r="6" path d="M14 14l4 4" }
+          span "Search"
+          kbd "Ctrl K"
+        }
+        nav aria-label="Main" {
+          each {["learn", "reference", "playground"]} as name {
+            a href="#/{name}" aria-current={page === name ? "page" : null} "{name}"
+          }
+        }
+        button class="icon" onclick={theme = theme === "dark" ? "light" : "dark"} aria-label="Switch to {theme === "dark" ? "light" : "dark"} theme" {
+          svg viewBox="0 0 24 24" aria-hidden="true" {
+            if {theme === "dark"} {
+              circle cx="12" cy="12" r="4.5"
+              path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"
+            } else {
+              path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"
+            }
+          }
+        }
+      }
+    }
+  }
+}

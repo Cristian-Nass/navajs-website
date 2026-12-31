@@ -1,0 +1,21 @@
+import Logo from "./Logo.nava"
+import { groups } from "../lessons.js"
+
+component Footer {
+  view {
+    footer {
+      div class="wrap columns" {
+        div class="about" {
+          a class="logo" href="#/" { Logo span "Nava" }
+          p "نوا, Persian for melody. An experimental language, and the one this site is written in."
+        }
+        each {groups} as g {
+          div {
+            h2 "{g.name}"
+            each {g.lessons} as l { a href="#/learn/{l.id}" "{l.title}" }
+          }
+        }
+      }
+    }
+  }
+}

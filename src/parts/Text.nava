@@ -1,0 +1,10 @@
+import { pieces } from "../live.js"
+
+// Shows text where `words like this` become code.
+component Text(value) {
+  view {
+    each {pieces(value)} as p {
+      if {p.code} { code "{p.text}" } else { "{p.text}" }
+    }
+  }
+}

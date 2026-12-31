@@ -1,0 +1,11 @@
+component Copy(text) {
+  state done = false
+
+  fn copy() {
+    await navigator.clipboard.writeText(text)
+    done = true
+    setTimeout(() => done = false, 1500)
+  }
+
+  view { button class="copy" onclick={copy} "{done ? "Copied" : "Copy"}" }
+}

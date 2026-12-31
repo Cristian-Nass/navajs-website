@@ -1,0 +1,27 @@
+component Cell(cell) {
+  state hot = false
+  state timer = 0
+
+  watch cell {
+    hot = true
+    clearTimeout(timer)
+    timer = setTimeout(() => hot = false, 900)
+  }
+
+  view { span class={hot ? "hot" : ""} "{cell.n}" }
+}
+
+// One number changes, one text node updates. The rest is never touched.
+export component Board {
+  state cells = Array.from({ length: 32 }, (_, i) => ({ n: (i * 37 + 11) % 90 + 10 }))
+
+  fn change() {
+    const cell = cells[Math.floor(Math.random() * cells.length)]
+    cell.n = cell.n % 90 + 10
+  }
+
+  view {
+    div class="board" aria-hidden="true" { each {cells} as c { Cell cell={c} } }
+    button class="button quiet" onclick={change} "Change one number"
+  }
+}

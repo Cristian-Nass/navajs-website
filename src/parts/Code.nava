@@ -1,0 +1,19 @@
+import { highlight } from "../live.js"
+import Copy from "./Copy.nava"
+
+export component Lines(source) {
+  view {
+    pre {
+      each {highlight(source)} as t { span class={t.kind} "{t.text}" }
+    }
+  }
+}
+
+export component Code(source) {
+  view {
+    div class="code" {
+      Lines source={source}
+      Copy text={source}
+    }
+  }
+}

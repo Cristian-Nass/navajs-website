@@ -1,0 +1,67 @@
+import { lessons, groups } from "../lessons.js"
+import Text from "../parts/Text.nava"
+import { Code } from "../parts/Code.nava"
+import Live from "../parts/Live.nava"
+
+component Learn(id) {
+  state menu = false
+  derived index = Math.max(0, lessons.findIndex(l => l.id === id))
+  derived lesson = lessons[index]
+  derived previous = lessons[index - 1]
+  derived next = lessons[index + 1]
+  derived headings = lesson.body.filter(b => b.h)
+
+  watch id { menu = false }
+
+  fn jump(h) {
+    document.getElementById(h).scrollIntoView({ behavior: "smooth" })
+  }
+
+  view {
+    div class="docs" {
+      aside class="side" {
+        button class="menu" aria-expanded={menu ? "true" : "false"} onclick={menu = !menu} "{lesson.title}"
+        nav class={menu ? "open" : ""} aria-label="Lessons" {
+          each {groups} as g {
+            h2 "{g.name}"
+            each {g.lessons} as l {
+              a href="#/learn/{l.id}" aria-current={l.id === lesson.id ? "page" : null} "{l.title}"
+            }
+          }
+        }
+      }
+
+      article {
+        p class="crumb" "{lesson.group}"
+        h1 "{lesson.title}"
+        each {lesson.body} as item {
+          if {typeof item === "string"} { p { Text value={item} } }
+          else if {item.h} { h2 id={item.h} "{item.h}" }
+          else if {item.note} { p class="note" { Text value={item.note} } }
+          else if {item.live} { Live source={item.live} }
+          else if {item.code} { Code source={item.code} }
+          else if {item.download} {
+            p { a class="button" href="nava-starter.zip" download="nava-starter.zip" "Download the starter project" }
+          }
+          else if {item.pairs} {
+            table {
+              thead { tr { th "In React" th "In Nava" } }
+              tbody { each {item.pairs} as pair { tr { td "{pair[0]}" td { code "{pair[1]}" } } } }
+            }
+          }
+        }
+        nav class="steps" aria-label="Previous and next lesson" {
+          if {previous} { a href="#/learn/{previous.id}" { small "Previous" "{previous.title}" } }
+          if {next} { a class="next" href="#/learn/{next.id}" { small "Next" "{next.title}" } }
+        }
+      }
+
+      aside class="toc" {
+        if {headings.length} {
+          h2 "On this page"
+          each {headings} as x { button onclick={jump(x.h)} "{x.h}" }
+        }
+      }
+    }
+  }
+}

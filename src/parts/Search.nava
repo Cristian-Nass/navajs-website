@@ -1,0 +1,52 @@
+import { find } from "../find.js"
+
+component Search(close) {
+  state query = ""
+  state at = 0
+  state box = null
+  derived results = find(query)
+
+  watch query { at = 0 }
+
+  connect {
+    const dialog = box
+    if (!dialog) return
+    dialog.showModal()
+    cleanup { dialog.close() }
+  }
+
+  fn keys(event) {
+    if (event.key === "ArrowDown") at = Math.min(at + 1, results.length - 1)
+    else if (event.key === "ArrowUp") at = Math.max(at - 1, 0)
+    else if (event.key === "Enter" && results[at]) go(results[at].href)
+    else return
+    event.preventDefault()
+  }
+
+  fn go(href) {
+    location.hash = href
+    close()
+  }
+
+  view {
+    dialog class="finder" ref={box} aria-label="Search the docs" oncancel={close()} onclick={if (event.target === box) close()} {
+      div {
+        input bind={query} onkeydown={keys} placeholder="Search the docs" aria-label="Search" autocomplete="off" spellcheck="false"
+        if {results.length} {
+          ul {
+            each {results} as r {
+              li {
+                a href={r.href} class={results[at] === r ? "on" : ""} onclick={close()} {
+                  strong "{r.title}"
+                  span "{r.where}"
+                }
+              }
+            }
+          }
+        } else {
+          p "Nothing found for \"{query}\"."
+        }
+      }
+    }
+  }
+}

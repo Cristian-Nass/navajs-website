@@ -1,0 +1,19 @@
+import Live from "../parts/Live.nava"
+import { tour, mistake } from "../samples.js"
+
+component Playground {
+  state all = [...tour, { file: "Price.nava", code: mistake }]
+  state shown = all[0]
+
+  view {
+    div class="playground" {
+      div class="tabs" role="group" aria-label="Examples" {
+        h1 "Playground"
+        each {all} as t {
+          button aria-pressed={t.file === shown.file ? "true" : "false"} onclick={shown = t} "{t.file}"
+        }
+      }
+      each {[shown]} as t { Live source={t.code} file={t.file} }
+    }
+  }
+}

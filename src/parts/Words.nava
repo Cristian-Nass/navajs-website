@@ -1,0 +1,27 @@
+import { words } from "../words.js"
+import Text from "./Text.nava"
+import { Code } from "./Code.nava"
+
+// The seven words. Choose one to see its job and an example.
+component Words {
+  state name = "state"
+  derived word = words.find(w => w.name === name)
+
+  view {
+    div class="words" {
+      div class="pick" role="group" aria-label="The seven words" {
+        each {words} as w {
+          button style="--c: var(--{w.name})" aria-pressed={w.name === name ? "true" : "false"} onclick={name = w.name} "{w.name}"
+        }
+      }
+      div class="word-card" {
+        div {
+          h2 "{word.job}"
+          p { Text value={word.more} }
+          a href="#/reference/{word.name}" "Read more"
+        }
+        Code source={word.example}
+      }
+    }
+  }
+}
