@@ -1,6 +1,6 @@
 // The tutorial. Each body item is a paragraph, { live } for an editable example,
 // { code } for a fixed one, { list } for numbered steps, { points } for a plain list or { pairs } for a table with two columns
-// ({ head } names them, { plain } means no code in the second). Links: [text](#/learn/id).
+// ({ head } names them). Links: [text](#/learn/id).
 export const lessons = [
   { id: 'start', group: 'Start', title: 'Get started', body: [
     'Nava is a small language for building user interfaces. You write `.nava` files, and a compiler turns them into JavaScript that updates the page directly.',
@@ -192,7 +192,7 @@ export component Profile(user) {
   }
 }` },
     { h: 'What the state holds' },
-    { head: ['Input', 'The state holds'], plain: true, pairs: [
+    { head: ['Input', 'The state holds'], pairs: [
       ['Text, `textarea`', 'the text'], ['`type="number"`', 'a number, or null when empty'], ['`type="checkbox"`', 'true or false'], ['Several checkboxes with a `value`', 'a list of the ticked values'], ['`type="radio"` with a `value`', 'the chosen value'], ['`select`', 'the chosen value'], ['`select multiple={true}`', 'a list']
     ] },
     '`value={2}` gives the number 2, not the text "2". Objects work too.'
@@ -362,7 +362,7 @@ component CartInfo {
   { id: 'pages', group: 'Bigger apps', title: 'Pages and links', body: [
     'Nava has its own router. Each file in `src/pages` is a page, so there is no list of routes to keep up to date.',
     { head: ['File in src/pages', 'Address'], pairs: [
-      ['`index.nava`', '/'], ['`about.nava`', '/about'], ['`product/[id].nava`', '/product/7'], ['`docs/[...rest].nava`', '/docs/ and all below it'], ['`404.nava`', 'An address with no page']
+      ['`index.nava`', '`/`'], ['`about.nava`', '`/about`'], ['`product/[id].nava`', '`/product/7`'], ['`docs/[...rest].nava`', '`/docs/ and all below it`'], ['`404.nava`', '`An address with no page`']
     ] },
     'Files that start with a capital letter, such as `Card.nava`, are ordinary components and not pages.',
     { h: 'Turn it on' },
@@ -473,7 +473,7 @@ component Report {
     'React runs your component again and gets a new description of everything it shows. It does not know what is different, so it compares the new description with the old one, and then changes the page where they differ.',
     { h: 'Why Nava does not need one' },
     'Nava already knows what changed, and which text or attribute uses it. There is nothing to compare, so there is no copy to keep.',
-    { head: ['After a change, React', 'After a change, Nava'], plain: true, pairs: [
+    { head: ['After a change, React', 'After a change, Nava'], pairs: [
       ['Runs the component again', 'Finds the texts and attributes that use the value'], ['Compares the new description with the old one', 'Updates them'], ['Updates what differs', 'Done']
     ] },
     { h: 'What the compiler makes' },
@@ -495,7 +495,7 @@ $.el("p", null, [
     'Many frameworks let you run code at moments in the life of a component: when it appears, after it updates, before it goes away. You choose the moment, and you must remember what belongs there.',
     'In Nava you do not say when. You say what the code is for, and the right moment follows from that.',
     { head: ['You want to', 'Write'], pairs: [
-      ['Start something when the component appears', 'connect'], ['Stop it when the component goes away', 'cleanup'], ['Fetch data, and fetch again when a value changes', 'load'], ['Compute a value from others', 'derived'], ['Do something when a value changes', 'watch'], ['Run code after every update', 'Not needed']
+      ['Start something when the component appears', '`connect`'], ['Stop it when the component goes away', '`cleanup`'], ['Fetch data, and fetch again when a value changes', '`load`'], ['Compute a value from others', '`derived`'], ['Do something when a value changes', '`watch`'], ['Run code after every update', 'Not needed']
     ] },
     { h: 'Appear and go away' },
     'Remove the timer and show it again. `connect` starts it, and `cleanup` stops it. Both are in the same place, so they are easy to keep together.',
@@ -564,9 +564,9 @@ component App {
   { id: 'react', group: 'More', title: 'Coming from React', body: [
     'The biggest difference is that a Nava component runs once. There is no render to repeat, so there is nothing to memoize and no dependency array. [See how it works](#/learn/updates)',
     { pairs: [
-      ['useState', 'state'], ['useMemo', 'derived'], ['useEffect to compute a value', 'derived'], ['useEffect to fetch', 'load'],
-      ['useEffect to subscribe', 'connect'], ['useEffect with []', 'connect'], ['useEffect to react to a change', 'watch'], ['useRef for an element', 'ref with a state'], ['useCallback, memo', 'Not needed'], ['key', 'Not needed'], ['props.children', 'children'],
-      ['Context, Redux, Zustand', 'export state in its own file'], ['React Router', 'files in src/pages'], ['useParams', 'a prop'], ['useSearchParams', 'query'], ['useNavigate', 'go()'], ['Error boundary', 'try and failed'], ['CSS Modules', 'style']
+      ['useState', '`state`'], ['useMemo', '`derived`'], ['useEffect to compute a value', '`derived`'], ['useEffect to fetch', '`load`'],
+      ['useEffect to subscribe', '`connect`'], ['useEffect with []', '`connect`'], ['useEffect to react to a change', '`watch`'], ['useRef for an element', 'ref with a state'], ['useCallback, memo', 'Not needed'], ['key', 'Not needed'], ['props.children', '`children`'],
+      ['Context, Redux, Zustand', '`export state in its own file`'], ['React Router', '`files in src/pages`'], ['useParams', '`a prop`'], ['useSearchParams', '`query`'], ['useNavigate', '`go()`'], ['Error boundary', '`try and failed`'], ['CSS Modules', '`style`']
     ] },
     { h: 'How updates work' },
     'The way updates work is close to Solid: each value knows which parts of the page use it. What Nava adds is a small set of words with one job each, and a compiler that checks how you use them.'

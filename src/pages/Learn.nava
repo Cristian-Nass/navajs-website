@@ -5,6 +5,7 @@ import Live from "../parts/Live.nava"
 
 component Learn(id) {
   state menu = false
+  state side = null
   derived index = Math.max(0, lessons.findIndex(l => l.id === id))
   derived lesson = lessons[index]
   derived previous = lessons[index - 1]
@@ -12,6 +13,17 @@ component Learn(id) {
   derived headings = lesson.body.filter(b => b.h)
 
   watch id { menu = false }
+
+  // Scrolls the menu, and not the page, when the current lesson is outside it.
+  connect {
+    const nav = side
+    const link = nav?.querySelector(`a[href="#/learn/${lesson.id}"]`)
+    if (!link) return
+    const top = link.offsetTop, bottom = top + link.offsetHeight
+    if (top < nav.scrollTop || bottom > nav.scrollTop + nav.clientHeight) {
+      nav.scrollTop = top - (nav.clientHeight - link.offsetHeight) / 2
+    }
+  }
 
   fn jump(h) {
     document.getElementById(h).scrollIntoView({ behavior: "smooth" })
@@ -21,7 +33,7 @@ component Learn(id) {
     div class="docs" {
       aside class="side" {
         button class="menu" aria-expanded={menu ? "true" : "false"} onclick={menu = !menu} "{lesson.title}"
-        nav class={menu ? "open" : ""} aria-label="Lessons" {
+        nav ref={side} class={menu ? "open" : ""} aria-label="Lessons" {
           each {groups} as g {
             h2 "{g.name}"
             each {g.lessons} as l {
@@ -54,7 +66,7 @@ component Learn(id) {
           else if {item.pairs} {
             table {
               thead { tr { each {item.head || ["In React", "In Nava"]} as h { th "{h}" } } }
-              tbody { each {item.pairs} as pair { tr { td { Text value={pair[0]} } td { if {item.plain} { "{pair[1]}" } else { code "{pair[1]}" } } } } }
+              tbody { each {item.pairs} as pair { tr { td { Text value={pair[0]} } td { Text value={pair[1]} } } } }
             }
           }
         }

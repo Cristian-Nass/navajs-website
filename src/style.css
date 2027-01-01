@@ -191,6 +191,8 @@ pre .watch { color: var(--watch); } pre .connect { color: var(--connect); } pre 
 .steps small { display: block; color: var(--dim); font-weight: 400; font-size: 0.9rem; }
 .steps .next { grid-column: 2; text-align: right; }
 table { border-collapse: collapse; width: 100%; margin: 1.4rem 0; }
+/* break-word, unlike anywhere, makes the column wide enough for its longest word. */
+td code { overflow-wrap: break-word; }
 th, td { text-align: left; padding: 0.8rem 1rem 0.8rem 0; border-bottom: 1px solid var(--line); }
 .entry { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 2.5rem; padding: 2rem 0; border-top: 1px solid var(--line); }
 .docs .entry h2 { margin: 0 0 0.6rem; }
@@ -246,4 +248,6 @@ footer { border-top: 1px solid var(--line); }
   .columns { grid-template-columns: 1fr 1fr; }
   .layers > pre, .layers > textarea { font-size: 16px; }
 }
+/* The smallest phones: long file names in tables must fit without being cut. */
+@media (max-width: 374px) { td code { font-size: 0.76em; } th, td { padding-right: 0.5rem; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

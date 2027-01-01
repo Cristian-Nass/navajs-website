@@ -132,7 +132,7 @@ useEffect(() => {
   const socket = open(room)
   cleanup { socket.close() }
 }` },
-  { name: 'React to a change', why: 'watch runs for the values you name, and not on the first render.',
+  { name: 'React to a change', why: 'watch runs for the values you name, and not when the component appears.',
     react: `const first = useRef(true);
 
 useEffect(() => {

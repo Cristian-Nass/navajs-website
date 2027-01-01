@@ -7,7 +7,7 @@ export const words = [
   { name: 'load', job: 'Data that takes time to arrive.', example: 'load user = getUser(id)',
     more: 'It loads again when a value it uses changes, and ignores answers that arrive too late. The old content stays while it waits. The view must handle `pending`, `failed` and `ready` with `when`.' },
   { name: 'watch', job: 'Code that runs when a value changes.', example: 'watch theme { save(theme) }',
-    more: 'It runs only for the values you name, and not on the first render. Name several with commas: `watch a, b { }`.' },
+    more: 'It runs only for the values you name, and not when the component appears. Name several with commas: `watch a, b { }`.' },
   { name: 'connect', job: 'A link to something outside, and how to undo it.', example: 'connect {\n  const t = setInterval(tick, 1000)\n  cleanup { clearInterval(t) }\n}',
     more: 'Use it for timers, sockets and listeners. `cleanup` comes last, and the compiler asks for it when you start something that keeps going. If a value it reads directly changes, it cleans up and connects again.' },
   { name: 'fn', job: 'A function, usually run by a click.', example: 'fn add() { count += 1 }',
