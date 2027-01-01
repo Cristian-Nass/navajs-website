@@ -1,5 +1,6 @@
 // The tutorial. Each body item is a paragraph, { live } for an editable example,
-// { code } for a fixed one or { pairs } for a table with two columns ({ head } names them).
+// { code } for a fixed one, { list } for numbered steps, { points } for a plain list or { pairs } for a table with two columns
+// ({ head } names them, { plain } means no code in the second). Links: [text](#/learn/id).
 export const lessons = [
   { id: 'start', group: 'Start', title: 'Get started', body: [
     'Nava is a small language for building user interfaces. You write `.nava` files, and a compiler turns them into JavaScript that updates the page directly.',
@@ -14,8 +15,11 @@ export const lessons = [
   }
 }` },
     { h: 'Set up a project' },
-    'To build something on your own computer you need Node 22.12 or newer. Nava is not on npm yet, so start from the starter project, which contains the compiler, the Vite plugin and the VS Code extension.',
-    { download: true },
+    'To build something on your own computer you need Node 22.12 or newer. Nava is not on npm yet, so download a starter project. It contains the language and the VS Code extension.',
+    { download: [
+      { file: 'nava-starter.zip', text: 'Download the starter' },
+      { file: 'nava-starter-pages.zip', text: 'The same with several pages' }
+    ] },
     'Unzip it, open the folder in a terminal and run:',
     { code: `npm install
 npm run dev` },
@@ -113,8 +117,15 @@ npm run dev` },
     }
   }
 }` },
+    { h: 'An empty list' },
+    '`each` can have an `else`, which shows when there is nothing in the list. The number of the item comes after its name, and starts at 0.',
+    { code: `each {tasks} as t, i {
+  p "{i + 1}. {t.title}"
+} else {
+  p "Nothing to do."
+}` },
     { h: 'No keys' },
-    'You do not write keys. Nava recognizes each object in the list and moves its elements when the order changes.'
+    'You do not write keys. Nava recognizes each object in the list and moves its elements when the order changes. [Why this works](#/learn/less)'
   ] },
   { id: 'props', group: 'Basics', title: 'Props and children', body: [
     'Components take values in parentheses, called props. Whatever you write in a block after a component appears where it says `children`.',
@@ -157,6 +168,56 @@ export component Profile(user) {
 }` },
     { code: `import Profile from "./Profile.nava"` }
   ] },
+  { id: 'inputs', group: 'Basics', title: 'Forms and inputs', body: [
+    '`bind` connects an input to a `state`, in both directions. It works the same for every kind of input.',
+    { live: `component Order {
+  state size = "M"
+  state amount = 1
+  state extras = []
+  state city = "Malmö"
+
+  view {
+    each {["S", "M", "L"]} as s {
+      label { input type="radio" name="size" value={s} bind={size} "{s}" }
+    }
+    each {["Gift wrap", "Card"]} as x {
+      label { input type="checkbox" value={x} bind={extras} "{x}" }
+    }
+    input type="number" min="1" bind={amount} aria-label="Amount"
+    select bind={city} aria-label="City" {
+      option "Malmö"
+      option "Lund"
+    }
+    p "{amount ?? "No"} of size {size} to {city}. Extras: {extras.join(", ") || "none"}."
+  }
+}` },
+    { h: 'What the state holds' },
+    { head: ['Input', 'The state holds'], plain: true, pairs: [
+      ['Text, `textarea`', 'the text'], ['`type="number"`', 'a number, or null when empty'], ['`type="checkbox"`', 'true or false'], ['Several checkboxes with a `value`', 'a list of the ticked values'], ['`type="radio"` with a `value`', 'the chosen value'], ['`select`', 'the chosen value'], ['`select multiple={true}`', 'a list']
+    ] },
+    '`value={2}` gives the number 2, not the text "2". Objects work too.'
+  ] },
+  { id: 'styles', group: 'Basics', title: 'CSS for one component', body: [
+    'Write `style` outside the component, in the same file. It only changes elements written in that file.',
+    { live: `component Card {
+  view {
+    article {
+      h2 "Only this heading"
+      p "Change the color below."
+    }
+  }
+}
+
+style {
+  article { padding: 1rem; border: 2px solid; border-radius: 12px }
+  h2 { color: seagreen }
+  h2:hover { color: crimson }
+}` },
+    'Another file can have its own `h2` style. The two never mix, so short and simple names are safe.',
+    { h: 'Good to know' },
+    'A file can have one `style` block. Nested rules and `@media` work as usual. What you pass in as `children` belongs to the file where you wrote it.',
+    'For an element that a library makes, write `:global(.name)`. Names in `@keyframes` are shared by the whole app, so give them names of their own. For CSS that is for the whole app, use a normal `.css` file.'
+  ] },
   { id: 'load', group: 'Beyond the page', title: 'Loading data', body: [
     '`load` is for data that takes time. When a value it uses changes, it loads again. If an older answer arrives after a newer one, it is ignored.',
     { h: 'Three cases, always' },
@@ -186,8 +247,10 @@ export component Profile(user) {
     }
   }
 }` },
+    { h: 'No flicker' },
+    'When you choose another user, the old one stays on the page until the new one is there. `pending` shows only if that takes more than 0.4 seconds, as it does here.',
     { h: 'Try again' },
-    '`reload(user)` asks again with the same values.'
+    '`reload(user)` asks again with the same values. What is already on the page stays there while it waits.'
   ] },
   { id: 'watch', group: 'Beyond the page', title: 'Watching a change', body: [
     'Sometimes a change should cause something outside the view, such as saving. `watch` runs its code when the value you name changes, and not the first time.',
@@ -235,7 +298,17 @@ export component Profile(user) {
     { h: 'When it connects again' },
     '`speed` is read directly in `connect`, so changing it cleans up the old timer and starts a new one. `seconds` is only used later, inside the timer, so it does not.',
     { h: 'Getting an element' },
-    'If you need the element itself, use `ref` with a `state`: `canvas ref={box}`. It is `null` until the element exists.'
+    'If you need the element itself, use `ref` with a `state`: `canvas ref={box}`. It is `null` until the element exists.',
+    { h: 'Do something once' },
+    'If there is nothing to stop, leave out `cleanup`. This puts the cursor in the input when it appears:',
+    { code: `component SearchBox {
+  state box = null
+
+  connect { box?.focus() }
+
+  view { input ref={box} aria-label="Search" }
+}` },
+    'If you start something that keeps going, such as `setInterval` or `addEventListener`, the compiler asks for `cleanup`. It knows the ones built into the browser. For a library or a function of your own, you must remember it yourself.'
   ] },
   { id: 'share', group: 'Bigger apps', title: 'Share state', body: [
     'Some state belongs to the whole app: the cart, the user, the theme. This is often called global state. In Nava you write `state` outside a component, and every component can use it. There is no library to add and nothing to wrap your app in.',
@@ -347,12 +420,153 @@ component Tools {
     { h: 'When you put it online' },
     'Your host must answer unknown addresses with `index.html`. The build also writes that page as `404.html`, which is enough for GitHub Pages.'
   ] },
+  { id: 'errors', group: 'Bigger apps', title: 'When something goes wrong', body: [
+    'If a component crashes while it is made, it is left out and the rest of the app goes on. During development you see a red box with the error in its place.',
+    { h: 'Show something else' },
+    'With `try` you decide what to show instead. In this example there is no data at first, so `Chart` crashes.',
+    { live: `component Chart(data) {
+  view { h2 "{data.total} kr" }
+}
+
+component Report {
+  state data = null
+
+  view {
+    try { Chart data={data} }
+    failed e, again {
+      p "The chart could not be shown."
+      button onclick={data = { total: 120 }} "Get the data"
+      button onclick={again} "Try again"
+    }
+  }
+}` },
+    'Press "Get the data" and then "Try again". `e` is the error, and `again` makes the content once more.',
+    { h: 'What it catches' },
+    '`try` catches what happens while showing its content, now or later. An error in a click belongs to the code of the click, and a `load` has its own `failed`. Every error still reaches the console.'
+  ] },
+  { id: 'updates', group: 'How Nava works', title: 'A component runs once', body: [
+    'In React, a component is a function that runs again after every change. In Nava it runs one time, when it appears. After that, only the values that changed do any work.',
+    { h: 'See it yourself' },
+    'The time below is written when the component runs. Press the button: the number changes, but the time does not, because the component never runs again.',
+    { live: `component Counter {
+  state count = 0
+
+  view {
+    h2 "{count}"
+    p "This component ran at {new Date().toLocaleTimeString()}"
+    button onclick={count += 1} "More"
+  }
+}` },
+    { h: 'How does it know what to update?' },
+    'When a piece of the page reads a `state`, Nava writes it down: this text uses `count`. When `count` changes, Nava goes straight to that text. This idea is called signals, and Solid works in a similar way.',
+    { h: 'What happens when you click' },
+    { list: [
+      '`count += 1` changes the value.',
+      'Nava looks up who uses `count`. Here it is one text.',
+      'That text gets its new value. Nothing else is touched.'
+    ] },
+    'If you change several values in the same click, the page is updated once, right after your code is done.'
+  ] },
+  { id: 'dom', group: 'How Nava works', title: 'No virtual DOM', body: [
+    'The DOM is the page as the browser sees it. A virtual DOM is a copy of it, made of JavaScript objects.',
+    { h: 'Why React has one' },
+    'React runs your component again and gets a new description of everything it shows. It does not know what is different, so it compares the new description with the old one, and then changes the page where they differ.',
+    { h: 'Why Nava does not need one' },
+    'Nava already knows what changed, and which text or attribute uses it. There is nothing to compare, so there is no copy to keep.',
+    { head: ['After a change, React', 'After a change, Nava'], plain: true, pairs: [
+      ['Runs the component again', 'Finds the texts and attributes that use the value'], ['Compares the new description with the old one', 'Updates them'], ['Updates what differs', 'Done']
+    ] },
+    { h: 'What the compiler makes' },
+    'You write this:',
+    { code: `h1 "Clicks"
+p "You clicked {count} times"` },
+    'The compiler turns it into normal JavaScript that makes the elements:',
+    { code: `$.el("h1", null, [
+  $.text("Clicks")
+]),
+$.el("p", null, [
+  $.text(() => \`You clicked \${count.value} times\`)
+])` },
+    'The heading has no value inside, so it is written once and never looked at again. The second text is a small function. It is connected to `count`, and runs only when `count` changes.',
+    { h: 'Is it faster?' },
+    'In our tests Nava is about as fast as React, and Solid is faster than both. What you gain is less to think about, and less code to send: there is no comparing to ship.'
+  ] },
+  { id: 'lifecycle', group: 'How Nava works', title: 'No lifecycle hooks', body: [
+    'Many frameworks let you run code at moments in the life of a component: when it appears, after it updates, before it goes away. You choose the moment, and you must remember what belongs there.',
+    'In Nava you do not say when. You say what the code is for, and the right moment follows from that.',
+    { head: ['You want to', 'Write'], pairs: [
+      ['Start something when the component appears', 'connect'], ['Stop it when the component goes away', 'cleanup'], ['Fetch data, and fetch again when a value changes', 'load'], ['Compute a value from others', 'derived'], ['Do something when a value changes', 'watch'], ['Run code after every update', 'Not needed']
+    ] },
+    { h: 'Appear and go away' },
+    'Remove the timer and show it again. `connect` starts it, and `cleanup` stops it. Both are in the same place, so they are easy to keep together.',
+    { live: `state status = ""
+
+component Timer {
+  state seconds = 0
+
+  connect {
+    status = "Started"
+    const timer = setInterval(() => seconds += 1, 1000)
+    cleanup {
+      clearInterval(timer)
+      status = "Stopped"
+    }
+  }
+
+  view { h2 "{seconds}" }
+}
+
+component App {
+  state open = true
+
+  view {
+    button onclick={open = !open} "{open ? "Remove" : "Show"} the timer"
+    p "{status}"
+    if {open} { Timer }
+  }
+}` },
+    { h: 'Why there is no "after update"' },
+    'In React an effect runs after a render. A Nava component has no second render, so there is no such moment. Each value updates its own place on the page, and `watch` is there for the few times when a change should do something more.'
+  ] },
+  { id: 'less', group: 'How Nava works', title: 'No memo, arrays or keys', body: [
+    'Some things you write in React are there because components run again. Nava components do not, so these things have no job here.',
+    { h: 'memo, useMemo and useCallback' },
+    'They stop work from being done again at the next render. In Nava there is no next render. A `derived` computes again only when something it uses has changed. In React, the React Compiler can add these for you; in Nava there is nothing to add.',
+    { h: 'Dependency arrays' },
+    'In React you list the values an effect uses, and a missing one is a bug. Nava sees which values your code reads while it runs. A `watch` names its values itself, as in `watch theme { }`.',
+    { h: 'Old values in a timer' },
+    'A function in React remembers the values from the render where it was made, so a timer can see an old `count`. In Nava there is one `count`, and reading it always gives the newest value.',
+    { h: 'Copying lists and objects' },
+    'React needs a new array to see a change: `setList([...list, item])`. In Nava you write `list.push(item)`.',
+    { h: 'Keys' },
+    'Nava recognizes each object in a list, so it can move its elements without a key. Type something in the boxes and reverse the list: what you typed follows the name.',
+    { live: `component People {
+  state people = [{ name: "Sara" }, { name: "Omid" }, { name: "Ada" }]
+
+  view {
+    button onclick={people.reverse()} "Reverse"
+    each {people} as person, i {
+      p {
+        "{i + 1}. {person.name} "
+        input placeholder="Type here" aria-label="Note for {person.name}"
+      }
+    }
+  }
+}` },
+    { h: 'What you give up' },
+    { points: [
+      'Your code must be compiled. A `.nava` file does not run in the browser by itself.',
+      'Changes are seen inside plain objects and lists. A `Map`, a `Set` or an object of your own class must be replaced with a new one.',
+      'The page is updated right after your code is done, not in the middle of it.',
+      'React has many years of libraries, tools and answers. Nava is new.'
+    ] }
+  ] },
   { id: 'react', group: 'More', title: 'Coming from React', body: [
-    'The biggest difference is that a Nava component runs once. There is no render to repeat, so there is nothing to memoize and no dependency array.',
+    'The biggest difference is that a Nava component runs once. There is no render to repeat, so there is nothing to memoize and no dependency array. [See how it works](#/learn/updates)',
     { pairs: [
       ['useState', 'state'], ['useMemo', 'derived'], ['useEffect to compute a value', 'derived'], ['useEffect to fetch', 'load'],
-      ['useEffect to subscribe', 'connect'], ['useEffect to react to a change', 'watch'], ['useRef for an element', 'ref with a state'], ['useCallback, memo', 'Not needed'], ['key', 'Not needed'], ['props.children', 'children'],
-      ['Context, Redux, Zustand', 'export state in its own file'], ['React Router', 'files in src/pages'], ['useParams', 'a prop'], ['useSearchParams', 'query'], ['useNavigate', 'go()']
+      ['useEffect to subscribe', 'connect'], ['useEffect with []', 'connect'], ['useEffect to react to a change', 'watch'], ['useRef for an element', 'ref with a state'], ['useCallback, memo', 'Not needed'], ['key', 'Not needed'], ['props.children', 'children'],
+      ['Context, Redux, Zustand', 'export state in its own file'], ['React Router', 'files in src/pages'], ['useParams', 'a prop'], ['useSearchParams', 'query'], ['useNavigate', 'go()'], ['Error boundary', 'try and failed'], ['CSS Modules', 'style']
     ] },
     { h: 'How updates work' },
     'The way updates work is close to Solid: each value knows which parts of the page use it. What Nava adds is a small set of words with one job each, and a compiler that checks how you use them.'
@@ -360,10 +574,10 @@ component Tools {
   { id: 'limits', group: 'More', title: 'What is missing', body: [
     { note: 'Nava 0.1 is an experiment. Do not use it for something people depend on.' },
     { h: 'Not there yet' },
-    'These are not there yet: TypeScript, server rendering, styles that belong to one component, and developer tools.',
+    'These are not there yet: TypeScript, server rendering and developer tools.',
     'Errors that happen while the app runs point to the generated JavaScript, not to your `.nava` line.',
     { h: 'Limits of the checks' },
-    'The infinite loop check looks at one component at a time. A loop between two components is stopped while running, after 100 rounds. The check is also strict: it can refuse a `watch` that would have stopped by itself.',
+    'The infinite loop check looks at one component at a time, together with the shared state in its file. A loop between two components is stopped while running, after 100 rounds. The check is also strict: it can refuse a `watch` that would have stopped by itself.',
     'When you save a file, its components keep their `state`, but components inside them start over.'
   ] }
 ];

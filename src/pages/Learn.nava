@@ -41,12 +41,20 @@ component Learn(id) {
           else if {item.live} { Live source={item.live} }
           else if {item.code} { Code source={item.code} }
           else if {item.download} {
-            p { a class="button" href="nava-starter.zip" download="nava-starter.zip" "Download the starter project" }
+            p class="downloads" {
+              each {item.download} as d, i { a class={i ? "button quiet" : "button"} href={d.file} download={d.file} "{d.text}" }
+            }
+          }
+          else if {item.list} {
+            ol { each {item.list} as step { li { Text value={step} } } }
+          }
+          else if {item.points} {
+            ul { each {item.points} as point { li { Text value={point} } } }
           }
           else if {item.pairs} {
             table {
               thead { tr { each {item.head || ["In React", "In Nava"]} as h { th "{h}" } } }
-              tbody { each {item.pairs} as pair { tr { td { Text value={pair[0]} } td { code "{pair[1]}" } } } }
+              tbody { each {item.pairs} as pair { tr { td { Text value={pair[0]} } td { if {item.plain} { "{pair[1]}" } else { code "{pair[1]}" } } } } }
             }
           }
         }

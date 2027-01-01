@@ -1,5 +1,7 @@
 // ---------- Runtime: signals ----------
 let active = null, owner = null, queue = new Set(), scheduled = false;
+// Inside a `try` block, this takes the errors. Elsewhere it is null.
+let catcher = null, made = 0;
 const RAW = Symbol('raw');
 
 const track = n => { if (active) { n.subs.add(active); active.deps.add(n); } };
@@ -16,17 +18,25 @@ function flush() {
   try {
     while (queue.size) {
       if (++n > 100) { queue.clear(); throw new Error('Infinite loop stopped: these updates keep triggering each other.'); }
-      const batch = [...queue]; queue.clear();
+      // Oldest first: what holds others goes before what is inside it, and may remove it.
+      const batch = [...queue].sort((a, b) => a.order - b.order); queue.clear();
       for (const r of batch) if (!r.dead) r.run();
     }
   } finally { scheduled = false; if (queue.size) { scheduled = true; queueMicrotask(flush); } }
 }
 
+// Tells the console and error services such as Sentry, without stopping the rest of the app.
+function report(e) {
+  if (typeof globalThis.reportError === 'function') globalThis.reportError(e); else setTimeout(() => { throw e; });
+}
+const guard = f => { try { return f(); } catch (e) { report(e); } };
+
 // Everything created inside a scope is disposed together.
 function scope(fn) {
   const o = { items: [] }, prev = owner; owner = o;
-  let value; try { value = untrack(fn); } finally { owner = prev; }
-  return { value, dispose() { for (const f of o.items.splice(0).reverse()) f(); } };
+  const dispose = () => { for (const f of o.items.splice(0).reverse()) f(); };
+  let value; try { value = untrack(fn); } catch (e) { dispose(); throw e; } finally { owner = prev; }
+  return { value, dispose };
 }
 const onDispose = f => { if (owner) owner.items.push(f); };
 
@@ -92,23 +102,26 @@ function state(v, name, source, id) {
   };
 }
 function derived(fn) {
-  let v, dirty = true;
+  let v, dirty = true, error;
   const n = { subs: new Set(), deps: new Set(), mark() { if (!dirty) { dirty = true; notify(n); } } };
   onDispose(() => unlink(n));
   return { get value() {
     track(n);
-    if (dirty) { unlink(n); const a = active; active = n; try { v = fn(); dirty = false; } finally { active = a; } }
+    if (dirty) { unlink(n); const a = active; active = n; try { v = fn(); error = null; } catch (e) { error = { e }; } finally { active = a; dirty = false; } }
+    if (error) throw error.e; // Kept until something it uses changes.
     return v;
   } };
 }
 function effect(fn) {
   let inner = null;
-  const r = { deps: new Set(), dead: false, mark() { schedule(r); }, run() {
-    inner?.dispose(); unlink(r);
-    inner = scope(() => { const a = active; active = r; try { fn(); } finally { active = a; } });
+  const r = { deps: new Set(), dead: false, order: made++, catcher, mark() { schedule(r); }, run(first) {
+    inner?.dispose(); inner = null; unlink(r);
+    const outer = catcher; catcher = r.catcher;
+    try { inner = scope(() => { const a = active; active = r; try { fn(); } finally { active = a; } }); }
+    catch (e) { if (first) throw e; (catcher || report)(e); } finally { catcher = outer; }
   } };
   onDispose(() => { r.dead = true; unlink(r); inner?.dispose(); });
-  r.run();
+  r.run(true);
 }
 
 // ---------- Runtime: one job per word ----------
@@ -121,22 +134,31 @@ function watch(read, run) {
     const now = read(); now.forEach(v => deep(v));
     const same = !first && now.every((v, i) => Object.is(v, old[i]) && (typeof v !== 'object' || v === null));
     const go = !first && !same; first = false; old = now;
-    if (go) untrack(run);
+    if (go) guard(() => untrack(run));
   });
 }
-function connect(start) { effect(() => { const stop = start(); if (stop) onDispose(() => untrack(stop)); }); }
+function connect(start) { effect(() => { const stop = guard(start); if (stop) onDispose(() => guard(() => untrack(stop))); }); }
+// shown is 'pending', 'failed' or 'ready:3'; the number changes when the content must be made again.
+const PATIENCE = 400;
 function load(fn) {
-  const status = state('pending'), data = state(), error = state(), again = state(0);
-  let id = 0;
+  const shown = state('pending'), data = state(), error = state(), again = state(0);
+  let id = 0, round = 0, now = 'pending', refresh = false;
+  const show = s => { shown.value = now = s; };
   effect(() => {
-    again.value; const my = ++id; status.value = 'pending';
+    again.value;
+    const my = ++id, ready = now.startsWith('ready'), same = refresh && ready; refresh = false;
+    let timer;
+    // The old content stays while new data comes, so nothing flickers. If something it depends on
+    // changed and the answer takes long, pending shows. reload() asks for the same again: no pending.
+    if (!ready) show('pending');
+    else if (!same) timer = setTimeout(() => { if (my === id) show('pending'); }, PATIENCE);
     let p; try { p = Promise.resolve(fn()); } catch (e) { p = Promise.reject(e); }
-    p.then(v => { if (my === id) { data.value = v; status.value = 'ready'; } },
-           e => { if (my === id) { error.value = e; status.value = 'failed'; } });
-    onDispose(() => { if (my === id) id++; });
+    p.then(v => { if (my === id) { clearTimeout(timer); data.value = v; if (!same) round++; show('ready:' + round); } },
+           e => { if (my === id) { clearTimeout(timer); error.value = e; show('failed'); } });
+    onDispose(() => { clearTimeout(timer); if (my === id) id++; });
   });
-  return { get value() { return data.value; }, get status() { return status.value; }, get error() { return error.value; },
-    reload() { untrack(() => again.value++); } };
+  return { get value() { return data.value; }, get shown() { return shown.value; }, get error() { return error.value; },
+    reload() { refresh = true; untrack(() => again.value++); } };
 }
 
 // ---------- Runtime: DOM ----------
@@ -146,6 +168,7 @@ function text(v) {
   return t;
 }
 function setAttr(el, k, v) {
+  if (k === 'value') el[VALUE] = v;
   if (k === 'value' || k === 'checked' || k === 'disabled') { if (el[k] !== v) el[k] = v; }
   else if (v === false || v == null) el.removeAttribute(k);
   else el.setAttribute(k, v === true ? '' : v);
@@ -154,17 +177,55 @@ const SVG = /^(svg|path|circle|ellipse|rect|line|polyline|polygon|g|defs|text|ts
 function el(tag, attrs, kids = []) {
   const e = SVG.test(tag) ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
   e.append(...kids);
+  let bound;
   for (const [k, v] of Object.entries(attrs || {})) {
     if (k === 'ref') { v(e); onDispose(() => v(null)); }
-    else if (k === 'bind') {
-      const prop = e.type === 'checkbox' ? 'checked' : 'value';
-      effect(() => setAttr(e, prop, v[0]() ?? ''));
-      e.addEventListener(tag === 'select' || prop === 'checked' ? 'change' : 'input', () =>
-        v[1](/^(number|range)$/.test(e.type) ? e.valueAsNumber : e[prop]));
-    } else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'bind') bound = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
     else if (typeof v === 'function') effect(() => setAttr(e, k, v())); else setAttr(e, k, v);
   }
+  if (bound) bind(e, ...bound); // Last, when type, value and the options are known.
   return e;
+}
+
+// What a radio button, checkbox or option stands for: value={2} gives the number, not "2".
+const VALUE = Symbol('value');
+const valueOf = e => (VALUE in e ? e[VALUE] : e.value);
+
+function bind(e, get, set) {
+  const on = (event, f) => e.addEventListener(event, f);
+  if (e.type === 'radio') {
+    effect(() => { e.checked = same(get(), valueOf(e)); });
+    on('change', () => { if (e.checked) set(valueOf(e)); });
+  } else if (e.type === 'checkbox') {
+    // With a list, the box adds and removes its value. Otherwise it is true or false.
+    const at = () => get().findIndex(x => same(x, valueOf(e)));
+    effect(() => { e.checked = Array.isArray(get()) ? at() >= 0 : !!get(); });
+    on('change', () => {
+      if (!Array.isArray(get())) return set(e.checked);
+      const rest = get().filter(x => !same(x, valueOf(e)));
+      set(e.checked ? [...rest, valueOf(e)] : rest);
+    });
+  } else if (e.tagName === 'SELECT') {
+    const show = () => {
+      const v = get(), chosen = o => (e.multiple ? (v || []).some(x => same(x, valueOf(o))) : same(v ?? '', valueOf(o)));
+      let found = false;
+      for (const o of e.options) { const yes = chosen(o) && (e.multiple || !found); if (o.selected !== yes) o.selected = yes; found ||= yes; }
+      if (!found && !e.multiple) e.selectedIndex = -1;
+    };
+    effect(show);
+    // Options that arrive later must show the choice too.
+    const Observer = globalThis.MutationObserver;
+    if (Observer) { const o = new Observer(show); o.observe(e, { childList: true, subtree: true }); onDispose(() => o.disconnect()); }
+    on('change', () => { const list = [...e.selectedOptions].map(valueOf); set(e.multiple ? list : list[0]); });
+  } else if (/^(number|range)$/.test(e.type)) {
+    // An empty box is null. Half a number, such as "-", waits for the rest.
+    effect(() => { const v = get(); if (v == null || Number.isNaN(v)) { if (!e.validity?.badInput) e.value = ''; } else if (e.valueAsNumber !== v) e.value = v; });
+    on('input', () => { if (!e.validity?.badInput) set(e.value === '' ? null : e.valueAsNumber); });
+  } else {
+    effect(() => { const v = String(get() ?? ''); if (e.value !== v) e.value = v; });
+    on('input', () => set(e.value));
+  }
 }
 const range = (a, b) => { const out = [a]; while (a !== b) out.push(a = a.nextSibling); return out; };
 function block(pick, render) {
@@ -180,6 +241,12 @@ function block(pick, render) {
   onDispose(() => cur?.dispose());
   return f;
 }
+// Only where the code runs without the Vite plugin.
+function css(mark, text) {
+  let e = document.querySelector(`style[data-nava="${mark}"]`);
+  if (!e) { e = document.createElement('style'); e.setAttribute('data-nava', mark); document.head.append(e); }
+  e.textContent = text;
+}
 // title "About": the name of the page in the browser tab. The last one on the page counts.
 const titles = [];
 let firstTitle;
@@ -191,7 +258,17 @@ function title(v) {
   onDispose(() => { titles.splice(titles.indexOf(mine), 1); show(); });
   return document.createComment('');
 }
-const when = (l, parts) => block(() => l.status, s => parts[s](() => l.error));
+const when = (l, parts) => block(() => l.shown, s => parts[s.split(':')[0]](() => l.error));
+// try { } failed e { }: whatever crashes inside, now or later, shows the second block instead.
+function attempt(render, failed) {
+  const bad = state(null), again = () => { bad.value = null; };
+  return block(() => bad.value, b => {
+    if (b) return failed(() => b.e, again);
+    const outer = catcher; let done = false;
+    catcher = e => { if (done) return; done = true; console.error(e); bad.value = { e }; };
+    try { return render(); } catch (e) { catcher(e); return []; } finally { catcher = outer; }
+  });
+}
 const cond = (test, yes, no) => block(() => !!test(), v => v ? yes() : no ? no() : []);
 function stay(old) {
   const tails = [], prev = [];
@@ -204,9 +281,10 @@ function stay(old) {
   const s = new Set(); for (let j = tails.length ? tails.at(-1) : -1; j >= 0; j = prev[j]) s.add(j);
   return s;
 }
-function each(list, render) {
+function each(list, render, otherwise) {
   const f = document.createDocumentFragment(), end = document.createComment(''); f.append(end);
   let rows = new Map();
+  const empty = state(false);
   effect(() => {
     const next = new Map(), count = new Map();
     for (const item of [...(list() || [])]) {
@@ -214,10 +292,10 @@ function each(list, render) {
       const key = c || typeof item !== 'object' ? typeof item + ':' + String(item) + ':' + c : item;
       let row = rows.get(key);
       if (!row) {
-        const hold = owner; owner = null;
-        try { row = scope(() => [document.createComment(''), ...render(item).flatMap(n => n.nodeType === 11 ? [...n.childNodes] : [n]), document.createComment('')]); }
+        const hold = owner, place = state(next.size); owner = null;
+        try { row = scope(() => [document.createComment(''), ...render(item, place).flatMap(n => n.nodeType === 11 ? [...n.childNodes] : [n]), document.createComment('')]); }
         finally { owner = hold; }
-        row.a = row.value[0]; row.b = row.value.at(-1); row.fresh = true;
+        row.a = row.value[0]; row.b = row.value.at(-1); row.fresh = true; row.place = place;
       }
       next.set(key, row);
     }
@@ -229,10 +307,11 @@ function each(list, render) {
       const r = order[j];
       if (r.fresh) { at.before(...r.value); r.fresh = false; }
       else if (!keep.has(j)) at.before(...range(r.a, r.b));
-      r.at = j; at = r.a;
+      r.at = j; r.place.value = j; at = r.a;
     }
-    rows = next;
+    rows = next; empty.value = !next.size;
   });
+  if (otherwise) f.append(cond(() => empty.value, otherwise));
   onDispose(() => { for (const r of rows.values()) r.dispose(); });
   return f;
 }
@@ -242,10 +321,21 @@ function run(Comp, props, children) {
   return Comp(props, children);
 }
 const slot = children => { const f = document.createDocumentFragment(); if (children) f.append(...children()); return f; };
+// A component that crashes while it is made is left out, and the rest of the app goes on.
 function use(Comp, props = {}, children) {
   const f = document.createDocumentFragment();
-  f.append(...run(Comp, Object.fromEntries(Object.entries(props).map(([k, v]) => [k, derived(v)])), children));
+  const make = () => run(Comp, Object.fromEntries(Object.entries(props).map(([k, v]) => [k, derived(v)])), children);
+  if (catcher) { f.append(...make()); return f; }
+  try { const s = scope(make); onDispose(s.dispose); f.append(...s.value); }
+  catch (e) { report(e); if (hots.size) f.append(crashed(Comp, e)); }
   return f;
+}
+// Development only: a box where the component should have been.
+function crashed(Comp, e) {
+  const box = document.createElement('div');
+  box.setAttribute('style', 'margin:8px 0;padding:10px 14px;border:2px solid #d11d3f;border-radius:8px;background:#fff1f3;color:#7a0f24;font:14px/1.5 system-ui,sans-serif');
+  box.textContent = `${Comp.label?.() || Comp.name} crashed: ${e?.message ?? e}`;
+  return box;
 }
 function mount(Comp, target) {
   const s = scope(() => Comp({})); target.replaceChildren(...s.value);
@@ -274,8 +364,9 @@ function hot(id, Comp) {
       try { const out = run(h.comp, props, children); kept = mine.now; return out; } catch (e) { broken = true; throw e; } finally { instance = outer; }
     })];
   };
+  h.wrapper.label = () => h.comp.name;
   hots.set(id, h);
   return h.wrapper;
 }
 
-export { state, derived, effect, watch, connect, load, text, el, when, cond, each, use, block, title, slot, none, same, search, mount, hot, fresh, sealed };
+export { state, derived, effect, watch, connect, load, text, el, when, attempt, cond, each, use, block, title, css, slot, none, same, search, mount, hot, fresh, sealed };

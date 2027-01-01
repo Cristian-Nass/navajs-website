@@ -12,6 +12,6 @@ The website for the Nava language, written in Nava.
 - `src/samples.js`: the examples on the home page
 - `src/style.css`: all colors are at the top; each of the seven words has its own
 - `nava/`: a copy of the language from [navajs](https://github.com/Cristian-Nass/navajs) (`packages/navajs`). Change it there, not here
-- `public/nava-starter.zip`: the starter project that visitors download
+- `public/*.zip`: the starter projects that visitors download, made with `create-navajs` and a copy of `nava/`
 
 `npm run build` writes the finished site to `dist/`. It works from any static host or subfolder.

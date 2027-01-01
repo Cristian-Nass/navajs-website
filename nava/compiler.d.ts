@@ -15,12 +15,16 @@ export interface CompileResult {
   /** What each export is, such as { items: 'state', add: 'fn' }. */
   kinds: Record<string, 'component' | 'state' | 'derived' | 'load' | 'fn'>;
   imports: string[];
+  /** The `style` block, made to match only this file's elements. */
+  css: string | null;
 }
 
 export function compile(source: string, options?: {
   dev?: boolean;
   loose?: boolean;
   id?: string;
+  /** 'css' reads the `style` block and nothing else: the result then has only `css`. */
+  only?: 'css';
   /** The kinds of imported .nava files, by the path as written. See readModules. */
   modules?: Record<string, CompileResult['kinds']>;
   /** The app's pages, such as ["/", "/product/[id]"]. Links are checked against them. */

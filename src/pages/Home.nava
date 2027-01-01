@@ -2,7 +2,7 @@ import Words from "../parts/Words.nava"
 import { Board } from "../parts/Board.nava"
 import Live from "../parts/Live.nava"
 import { Code } from "../parts/Code.nava"
-import { tour, compare, sizes, mistake } from "../samples.js"
+import { tour, compare, sizes, mistake, without } from "../samples.js"
 
 component Home {
   state shown = tour[0]
@@ -67,13 +67,13 @@ component Home {
           Board
         }
         article {
-          h3 "A 68 kB app in 2.4 kB"
+          h3 "A 68 kB app in 3.1 kB"
           p "The same 1,000-row table, built in all three, minified and gzipped."
           div class="bars" {
             each {sizes} as s {
               div {
                 span "{s.name}"
-                i class={s.name === "Nava" ? "own" : ""} style="width: {s.kb / 68.1 * 100}%"
+                i class={s.name === "Nava" ? "own" : ""} style="width: {s.kb / sizes.at(-1).kb * 100}%"
                 b "{s.kb} kB"
               }
             }
@@ -83,10 +83,28 @@ component Home {
       }
     }
 
-    section class="band closing" {
+    section class="band" {
+      div class="wrap" {
+        div class="intro" {
+          h2 "What you do not need"
+          p "Nava leaves out things you may expect. Here is why they are not missed."
+        }
+        div class="without" {
+          each {without} as w {
+            a href="#/learn/{w.id}" {
+              h3 "{w.name}"
+              p "{w.why}"
+              span "How it works"
+            }
+          }
+        }
+      }
+    }
+
+    section class="closing" {
       div class="wrap" {
         h2 "Learn it in an afternoon"
-        p class="lead" "Thirteen short lessons, with live examples you can change."
+        p class="lead" "Short lessons, with live examples you can change."
         div class="actions" {
           a class="button" href="#/learn" "Start with lesson one"
           a class="button quiet" href="#/learn/react" "Coming from React?"

@@ -123,7 +123,7 @@ useEffect(() => {
   setTotal(price * count);
 }, [price, count]);`,
     nava: `derived total = price * count` },
-  { name: 'Subscribe', why: 'Forget the cleanup and Nava does not compile. There is no array to keep in step with the code.',
+  { name: 'Subscribe', why: 'Starting and stopping are in one place, and there is no array to keep in step with the code.',
     react: `useEffect(() => {
   const socket = open(room);
   return () => socket.close();
@@ -145,5 +145,14 @@ useEffect(() => {
     nava: `watch theme { save(theme) }` }
 ];
 
-// Measured with the same table app in each, minified and gzipped.
-export const sizes = [{ name: 'Nava', kb: 2.4 }, { name: 'Solid', kb: 6.3 }, { name: 'React', kb: 68.1 }];
+// Measured 2027-01-01 with the same table app in each, minified and gzipped:
+// Nava e27356a, Solid 1.9.21, React 19.3.1, built with Vite 8.4.6.
+export const sizes = [{ name: 'Nava', kb: 3.1 }, { name: 'Solid', kb: 6.7 }, { name: 'React', kb: 67.8 }];
+
+// What other frameworks need and Nava does not. Each links to the lesson that explains it.
+export const without = [
+  { name: 'No virtual DOM', id: 'dom', why: 'Nava knows which text uses which value. There is no copy of the page to compare.' },
+  { name: 'No lifecycle hooks', id: 'lifecycle', why: 'You say what the code is for. When it runs follows from that.' },
+  { name: 'No re-renders', id: 'updates', why: 'A component runs once. After that, only what changed does any work.' },
+  { name: 'No memo, arrays or keys', id: 'less', why: 'They exist because components run again. Here they do not.' }
+];

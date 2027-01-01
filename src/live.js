@@ -1,11 +1,16 @@
 import { compile } from 'navajs/compiler';
 import * as runtime from 'navajs';
 
+const ids = new WeakMap();
+let made = 0;
+
 // Compiles Nava code in the browser and mounts it. Returns a function that removes it again.
 export function runNava(source, target) {
   let result;
+  // One name per editor, so that its CSS replaces the CSS from before the last change.
+  if (!ids.has(target)) ids.set(target, `live-${++made}`);
   try {
-    result = compile(source, { loose: true });
+    result = compile(source, { loose: true, id: ids.get(target) });
   } catch (e) {
     if (e.pos == null) throw e;
     const line = source.slice(0, e.pos).split('\n').length;
@@ -18,9 +23,9 @@ export function runNava(source, target) {
 // A small highlighter: [{ text, kind }]
 const RULES = [
   ['comment', /\/\/[^\n]*|\/\*[\s\S]*?\*\//y],
-  ['text', /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\\n])*'/y],
+  ['text', /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/y],
   ['word', /\b(?:state|derived|load|watch|connect|fn|view)\b(?=\s+[\w$]+\s*[=,{(]|\s*\{)/y],
-  ['keyword', /\b(?:export|component|cleanup|if|else|each|as|when|pending|failed|ready|children|import|from|return|const|let|new|await|throw|null|true|false|function|npm)\b/y],
+  ['keyword', /\bstyle\b(?=\s*\{)|\b(?:export|component|try|again|cleanup|if|else|each|as|when|pending|failed|ready|children|import|from|return|const|let|new|await|throw|null|true|false|function|npm)\b/y],
   ['attribute', /[A-Za-z][\w:-]*(?=="|=\{)/y],
   ['component', /\b[A-Z][\w$]*/y],
   ['call', /[\w$]+(?=\()/y],
@@ -46,7 +51,10 @@ export function highlight(code) {
   return out;
 }
 
-// "Use `state` here" becomes text and code pieces.
+// "Use `state` here, [see more](#/learn/state)" becomes text, code and link pieces.
 export function pieces(text) {
-  return text.split('`').map((t, i) => ({ text: t, code: i % 2 === 1 })).filter(p => p.text);
+  return text.split(/(`[^`]*`|\[[^\]]+\]\(#[^)]+\))/).filter(Boolean).map(t => {
+    const link = /^\[(.+)\]\((.+)\)$/.exec(t);
+    return link ? { text: link[1], href: link[2] } : t[0] === '`' ? { text: t.slice(1, -1), code: true } : { text: t };
+  });
 }
